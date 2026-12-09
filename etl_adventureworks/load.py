@@ -1,7 +1,6 @@
 import pandas as pd
 from datetime import datetime
 from .config import get_olap_engine, OLAP_SCHEMA
-from sqlalchemy import text
 
 def load_to_postgres(df: pd.DataFrame, table_name: str, if_exists: str = 'append', chunksize: int = 5000):
     """
@@ -19,12 +18,7 @@ def load_to_postgres(df: pd.DataFrame, table_name: str, if_exists: str = 'append
 
     if if_exists == 'truncate_first':
         with engine.begin() as conn:
-            conn.execute(
-                text(
-                    f'TRUNCATE TABLE "{OLAP_SCHEMA}"."{tbl_name}" '
-                    "CASCADE"
-                )
-            )
+            conn.exec_driver_sql(f"TRUNCATE TABLE {OLAP_SCHEMA}.{tbl_name} CASCADE;")
         actual_if_exists = 'append'
     else:
         actual_if_exists = if_exists
@@ -35,7 +29,7 @@ def load_to_postgres(df: pd.DataFrame, table_name: str, if_exists: str = 'append
         schema=OLAP_SCHEMA,
         if_exists=actual_if_exists,
         index=False,
-        chunksize=min(chunksize, 1000),
+        chunksize=chunksize,
         method='multi'
     )
     print(f"OK: Tabla '{table_name}' cargada exitosamente.")
@@ -50,3 +44,25 @@ def execute_sql_file(file_path: str):
     with engine.begin() as conn:
         conn.exec_driver_sql(sql)
     print(f"OK: Script SQL '{file_path}' ejecutado con exito.")
+
+def get_last_order_date() -> str | None:
+    """
+    Consulta la fecha máxima (OrderDate) ya cargada en PostgreSQL
+    para realizar extracción incremental. Retorna None si las tablas están vacías.
+    """
+    engine = get_olap_engine()
+    query = f"""
+        SELECT MAX(ultima_orden) FROM (
+            SELECT MAX(orderdate) AS ultima_orden FROM {OLAP_SCHEMA}.factinternetsales
+            UNION ALL
+            SELECT MAX(orderdate) AS ultima_orden FROM {OLAP_SCHEMA}.factresellersales
+        ) t;
+    """
+    try:
+        with engine.connect() as conn:
+            result = conn.exec_driver_sql(query).scalar()
+            if result is not None:
+                return str(result)
+    except Exception:
+        return None
+    return None
