@@ -1,25 +1,51 @@
 import pandas as pd
+from sqlalchemy import text
 from .config import get_oltp_engine
 
-def extract_table(query_or_table_name: str) -> pd.DataFrame:
+def extract_table(query_or_table_name: str, params: dict = None) -> pd.DataFrame:
     """
     Ejecuta una consulta SQL en la base de datos operacional (SQL Server)
-    y retorna un DataFrame de Pandas.
+    y retorna un DataFrame de Pandas. Soporta parámetros seguros.
     """
     engine = get_oltp_engine()
     with engine.connect() as connection:
         if " " in query_or_table_name.strip():
-            query = query_or_table_name
+            query = text(query_or_table_name)
         else:
-            query = f"SELECT * FROM {query_or_table_name}"
-        df = pd.read_sql(query, con=connection)
+            query = text(f"SELECT * FROM {query_or_table_name}")
+        df = pd.read_sql(query, con=connection, params=params)
     return df
 
-def extract_sales_order_header() -> pd.DataFrame:
+def extract_sales_order_header(fecha_desde: str = None) -> pd.DataFrame:
+    if fecha_desde:
+        query = """
+            SELECT * FROM Sales.SalesOrderHeader
+            WHERE OrderDate > :fecha_desde
+        """
+        return extract_table(query, params={"fecha_desde": fecha_desde})
     return extract_table("Sales.SalesOrderHeader")
 
-def extract_sales_order_detail() -> pd.DataFrame:
+def extract_sales_order_detail(fecha_desde: str = None) -> pd.DataFrame:
+    if fecha_desde:
+        query = """
+            SELECT d.*
+            FROM Sales.SalesOrderDetail d
+            INNER JOIN Sales.SalesOrderHeader h ON d.SalesOrderID = h.SalesOrderID
+            WHERE h.OrderDate > :fecha_desde
+        """
+        return extract_table(query, params={"fecha_desde": fecha_desde})
     return extract_table("Sales.SalesOrderDetail")
+
+def extract_sales_order_header_sales_reason(fecha_desde: str = None) -> pd.DataFrame:
+    if fecha_desde:
+        query = """
+            SELECT r.*
+            FROM Sales.SalesOrderHeaderSalesReason r
+            INNER JOIN Sales.SalesOrderHeader h ON r.SalesOrderID = h.SalesOrderID
+            WHERE h.OrderDate > :fecha_desde
+        """
+        return extract_table(query, params={"fecha_desde": fecha_desde})
+    return extract_table("Sales.SalesOrderHeaderSalesReason")
 
 def extract_customer() -> pd.DataFrame:
     return extract_table("Sales.Customer")
@@ -39,8 +65,6 @@ def extract_product_subcategory() -> pd.DataFrame:
 def extract_product_category() -> pd.DataFrame:
     return extract_table("Production.ProductCategory")
 
-# No pasamos todo porque genera error 
-# Person.Address tiene SpatialLocation (tipo geography), que pyodbc no puede leer.
 def extract_address():
     return extract_table("""
         SELECT AddressID, AddressLine1, AddressLine2, City, StateProvinceID, PostalCode
@@ -56,8 +80,6 @@ def extract_country_region() -> pd.DataFrame:
 def extract_sales_territory() -> pd.DataFrame:
     return extract_table("Sales.SalesTerritory")
 
-# No pasamos todo porque genera error 
-# HumanResources.Employee tiene un campo de tipo hierarchyid, que pyodbc no puede leer.
 def extract_employee():
     return extract_table("""
         SELECT BusinessEntityID, NationalIDNumber, LoginID, JobTitle, BirthDate,
@@ -80,9 +102,6 @@ def extract_currency_rate() -> pd.DataFrame:
 
 def extract_sales_reason() -> pd.DataFrame:
     return extract_table("Sales.SalesReason")
-
-def extract_sales_order_header_sales_reason() -> pd.DataFrame:
-    return extract_table("Sales.SalesOrderHeaderSalesReason")
 
 def extract_product_cost_history() -> pd.DataFrame:
     return extract_table("Production.ProductCostHistory")
