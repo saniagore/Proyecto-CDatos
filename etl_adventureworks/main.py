@@ -108,12 +108,17 @@ def run_etl():
         logging.info("Sin registros nuevos para procesar. Fin del ETL.")
         return
 
+    # Tablas necesarias tanto en carga inicial como incremental
+    df_cust = extract_customer()
+    df_prod = extract_product()
+    df_currency_rate = extract_currency_rate()
+    df_currency = extract_currency()
+    df_cost_history = extract_product_cost_history()
+
     # Dimensiones maestras (se extraen solo si es carga inicial)
     if not fecha_desde:
-        df_cust = extract_customer()
         df_person = extract_person()
         df_store = extract_store()
-        df_prod = extract_product()
         df_subcat = extract_product_subcategory()
         df_cat = extract_product_category()
         df_territory = extract_sales_territory()
@@ -124,12 +129,7 @@ def run_etl():
         df_employee = extract_employee()
         df_sales_person = extract_sales_person()
         df_reason = extract_sales_reason()
-    else:
-        df_cust = extract_customer()
 
-    df_currency_rate = extract_currency_rate()
-    df_currency = extract_currency()
-    df_cost_history = extract_product_cost_history()
     logging.info("Extracción completada.")
 
     # 3. Transformación (Transform) con Pandas
@@ -155,7 +155,7 @@ def run_etl():
         df_soh, df_sod, df_cost_history, df_currency_rate, df_dim_currency
     )
     df_fact_reseller = transform_fact_reseller_sales(
-        df_soh, df_sod, df_cust, df_cost_history, df_currency_rate, df_dim_currency
+        df_soh, df_sod, df_cust, df_cost_history, df_currency_rate, df_dim_currency, df_prod
     )
     df_fact_internet_reason = transform_fact_internet_sales_reason(
         df_soh, df_sod, df_header_reason
