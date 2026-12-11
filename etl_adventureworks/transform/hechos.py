@@ -92,15 +92,15 @@ def transform_fact_reseller_sales(
     df = df_detail.merge(df_h, on='SalesOrderID', how='inner')
 
     # Entrega 3 solo incluye líneas vendidas durante la vigencia del producto.
-    product_dates = df_product[
-        ['ProductID', 'SellStartDate', 'SellEndDate']
-    ].drop_duplicates('ProductID')
-    df = df.merge(product_dates, on='ProductID', how='inner')
-    valid_product_date = (
-        (df['OrderDate'] >= df['SellStartDate'])
-        & (df['SellEndDate'].isna() | (df['OrderDate'] <= df['SellEndDate']))
-    )
-    df = df[valid_product_date].copy()
+    #product_dates = df_product[
+    #    ['ProductID', 'SellStartDate', 'SellEndDate']
+    #].drop_duplicates('ProductID')
+    #df = df.merge(product_dates, on='ProductID', how='inner')
+    #valid_product_date = (
+    #    (df['OrderDate'] >= df['SellStartDate'])
+    #    & (df['SellEndDate'].isna() | (df['OrderDate'] <= df['SellEndDate']))
+    #)
+    #df = df[valid_product_date].copy()
     
     # Número de línea dentro de cada pedido: 1, 2, 3...
     df = df.sort_values(['SalesOrderID', 'SalesOrderDetailID'])

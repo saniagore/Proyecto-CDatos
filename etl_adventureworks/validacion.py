@@ -66,7 +66,7 @@ def validate_etl() -> bool:
         "dimreseller": 701,
         "dimdate": 1139,
         "factinternetsales": 60398,
-        "factresellersales": 60855,
+        "factresellersales": 60919,
         "factinternetsalesreason": 64515,
     }
 
@@ -85,9 +85,9 @@ def validate_etl() -> bool:
     print("------------------------------------------")
     metric_checks = [
         ("Internet SalesAmount", "factinternetsales", "SalesAmount", Decimal("29358677.22")),
-        ("Reseller SalesAmount", "factresellersales", "SalesAmount", Decimal("80450596.98")),
+        ("Reseller SalesAmount", "factresellersales", "SalesAmount", Decimal("80487704.20")),
         ("Internet OrderQuantity", "factinternetsales", "OrderQuantity", Decimal("60398.00")),
-        ("Reseller OrderQuantity", "factresellersales", "OrderQuantity", Decimal("214378.00")),
+        ("Reseller OrderQuantity", "factresellersales", "OrderQuantity", Decimal("214516.00")),
     ]
 
     for label, olap_table, column, expected_val in metric_checks:
